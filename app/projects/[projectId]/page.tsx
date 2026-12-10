@@ -33,7 +33,7 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ p
   if (viewer.isClient) redirect("/dashboard");
   const { supabase, id: userId } = viewer;
   const [{ data: project }, { data: tickets }, { data: memberships }] = await Promise.all([
-    supabase.from("projects").select("id, name, description, project_type, client_logo_url, repository_url, retainer_hours, hourly_rate, sprint_start_date, status, risk, rollover_enabled, rollover_cap_hours").eq("id", projectId).maybeSingle(),
+    supabase.from("projects").select("id, name, description, project_type, client_logo_url, repository_url, retainer_hours, hourly_rate, sprint_start_date, status, risk, rollover_cap_hours").eq("id", projectId).maybeSingle(),
     supabase.from("tickets").select("id, title, description, status, priority, ticket_type, estimated_hours, logged_hours, billable_amount, due_date, assignee_id, created_at, updated_at, approval_status, labels, last_activity_at").eq("project_id", projectId).order("created_at", { ascending: false }),
     supabase.from("project_members").select("user_id").eq("project_id", projectId),
   ]);
@@ -128,7 +128,7 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ p
   }, 0));
   const baseRetainerHours = project.retainer_hours === null ? null : Number(project.retainer_hours);
   const previousUnusedHours = baseRetainerHours === null ? 0 : Math.max(0, baseRetainerHours - previousMonthHours);
-  const rolloverHours = typedProject.project_type === "retainer" && typedProject.rollover_enabled
+  const rolloverHours = typedProject.project_type === "retainer"
     ? Math.min(previousUnusedHours, typedProject.rollover_cap_hours === null ? previousUnusedHours : Number(typedProject.rollover_cap_hours))
     : 0;
   const activeTickets = validTickets.filter((ticket) => ticket.status !== "completed" && ticket.status !== "archived").length;
@@ -226,7 +226,7 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ p
 
         <ProjectAnalytics activeTickets={activeTickets} audience={analyticsAudience} committedHours={committedHours} completedTickets={completedTickets} estimatedHours={estimatedHours} loggedHours={loggedHours} monthlyLabel={currentMonth.label} monthlyLoggedHours={monthlyLoggedHours} projectType={typedProject.project_type} retainerHours={baseRetainerHours === null ? null : baseRetainerHours + rolloverHours} rolloverHours={rolloverHours} sprintLabel={sprintLabel} sprintLoggedHours={sprintLoggedHours} />
 
-        {canManage && <ProjectAdminSettings canManageAccess={userDirectoryAvailable} hourlyRate={typedProject.hourly_rate === null ? null : Number(typedProject.hourly_rate)} projectId={project.id} projectType={typedProject.project_type} repositoryUrl={typedProject.repository_url} retainerHours={project.retainer_hours === null ? null : Number(project.retainer_hours)} risk={projectRisk} rolloverCapHours={typedProject.rollover_cap_hours === null ? null : Number(typedProject.rollover_cap_hours)} rolloverEnabled={Boolean(typedProject.rollover_enabled)} selectedMemberIds={(memberships ?? []).map((membership) => membership.user_id)} sprintStartDate={typedProject.sprint_start_date} status={projectStatus} users={userOptions} />}
+        {canManage && <ProjectAdminSettings canManageAccess={userDirectoryAvailable} hourlyRate={typedProject.hourly_rate === null ? null : Number(typedProject.hourly_rate)} projectId={project.id} projectType={typedProject.project_type} repositoryUrl={typedProject.repository_url} retainerHours={project.retainer_hours === null ? null : Number(project.retainer_hours)} risk={projectRisk} rolloverCapHours={typedProject.rollover_cap_hours === null ? null : Number(typedProject.rollover_cap_hours)} selectedMemberIds={(memberships ?? []).map((membership) => membership.user_id)} sprintStartDate={typedProject.sprint_start_date} status={projectStatus} users={userOptions} />}
 
         <ArchivedTicketList projectId={project.id} tickets={archivedTickets} />
       </div>

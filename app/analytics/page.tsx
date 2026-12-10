@@ -20,10 +20,10 @@ export default async function AnalyticsPage() {
   if (roleRecord?.role !== "admin") notFound();
 
   const [{ data: projects }, { data: costRates }] = await Promise.all([
-    supabase.from("projects").select("id, name, created_at, project_type, retainer_hours, hourly_rate, status, risk, rollover_enabled, rollover_cap_hours").order("name"),
+    supabase.from("projects").select("id, name, created_at, project_type, retainer_hours, hourly_rate, status, risk, rollover_cap_hours").order("name"),
     supabase.from("team_cost_rates").select("user_id, hourly_cost"),
   ]);
-  const projectRows = (projects ?? []) as Array<{ id: string; name: string; created_at: string; project_type: "retainer" | "new_build"; retainer_hours: number | null; hourly_rate: number | null; status: "active" | "on_hold" | "completed"; risk: "on_track" | "at_risk" | "off_track"; rollover_enabled: boolean; rollover_cap_hours: number | null }>;
+  const projectRows = (projects ?? []) as Array<{ id: string; name: string; created_at: string; project_type: "retainer" | "new_build"; retainer_hours: number | null; hourly_rate: number | null; status: "active" | "on_hold" | "completed"; risk: "on_track" | "at_risk" | "off_track"; rollover_cap_hours: number | null }>;
   const currentMonth = getMonthWindow();
   const previousMonth = getMonthWindow(new Date(), -1);
   const trendWindows = getRecentMonthWindows(6);
@@ -43,7 +43,7 @@ export default async function AnalyticsPage() {
     const usedHours = Math.max(0, currentEntries.reduce((total, entry) => total + entry.hours, 0));
     const baseHours = Number(project.retainer_hours ?? 0);
     const unusedPrevious = Math.max(0, baseHours - Math.max(0, previousHours));
-    const rolloverHours = project.project_type === "retainer" && project.rollover_enabled
+    const rolloverHours = project.project_type === "retainer"
       ? Math.min(unusedPrevious, project.rollover_cap_hours === null ? unusedPrevious : Number(project.rollover_cap_hours))
       : 0;
     const revenue = project.project_type === "retainer" ? baseHours * Number(project.hourly_rate ?? 0) : usedHours * Number(project.hourly_rate ?? 0);
@@ -75,7 +75,7 @@ export default async function AnalyticsPage() {
         usedHours += projectHours;
         const projectUnused = Math.max(0, capacity - projectHours);
         unused += projectUnused;
-        if (project.rollover_enabled) rollover += Math.min(projectUnused, project.rollover_cap_hours === null ? projectUnused : Number(project.rollover_cap_hours));
+        rollover += Math.min(projectUnused, project.rollover_cap_hours === null ? projectUnused : Number(project.rollover_cap_hours));
       } else {
         revenue += projectHours * Number(project.hourly_rate ?? 0);
       }

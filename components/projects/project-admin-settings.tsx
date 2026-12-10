@@ -23,7 +23,6 @@ export function ProjectAdminSettings({
   repositoryUrl,
   status,
   risk,
-  rolloverEnabled,
   rolloverCapHours,
   canManageAccess,
 }: {
@@ -37,7 +36,6 @@ export function ProjectAdminSettings({
   repositoryUrl: string | null;
   status: "active" | "on_hold" | "completed";
   risk: "on_track" | "at_risk" | "off_track";
-  rolloverEnabled: boolean;
   rolloverCapHours: number | null;
   canManageAccess: boolean;
 }) {
@@ -61,7 +59,7 @@ export function ProjectAdminSettings({
             {projectType === "retainer" && <div className="space-y-2"><Label htmlFor="settings-retainer">Hours per calendar month</Label><Input defaultValue={retainerHours ?? ""} id="settings-retainer" min="0" name="retainerHours" step="0.25" type="number" /></div>}
             <div className="space-y-2"><Label htmlFor="settings-hourly-rate">Hourly rate (USD)</Label><Input defaultValue={hourlyRate ?? ""} id="settings-hourly-rate" min="0" name="hourlyRate" step="0.01" type="number" /></div>
           </div>
-          {projectType === "retainer" && <div className="rounded-xl border border-stone-200 p-4"><label className="flex items-start gap-3"><input className="mt-0.5 size-4 rounded border-slate-300 text-pink-600 focus:ring-pink-600" defaultChecked={rolloverEnabled} name="rolloverEnabled" type="checkbox" /><span><span className="block text-sm font-medium">Carry unused hours into the next month</span><span className="mt-1 block text-xs text-slate-500">Rollover is reported separately from newly renewed monthly capacity.</span></span></label><div className="mt-4 space-y-2"><Label htmlFor="settings-rollover-cap">Monthly rollover cap <span className="font-normal text-slate-500">(optional)</span></Label><Input defaultValue={rolloverCapHours ?? ""} id="settings-rollover-cap" min="0" name="rolloverCapHours" placeholder="No cap" step="0.25" type="number" /></div></div>}
+          {projectType === "retainer" && <div className="space-y-2"><Label htmlFor="settings-rollover-cap">Monthly rollover cap <span className="font-normal text-slate-500">(optional)</span></Label><Input aria-describedby="settings-rollover-cap-hint" defaultValue={rolloverCapHours ?? ""} id="settings-rollover-cap" min="0" name="rolloverCapHours" placeholder="No cap" step="0.25" type="number" /><p className="text-xs text-slate-500" id="settings-rollover-cap-hint">Unused hours always carry into the next month, up to this cap.</p></div>}
           <div className="space-y-2"><Label htmlFor="settings-repository">GitHub repository</Label><Input defaultValue={repositoryUrl ?? ""} id="settings-repository" name="repositoryUrl" placeholder="https://github.com/company/repository" type="url" /></div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2"><Label htmlFor="settings-status">Status</Label><select className="flex h-10 w-full rounded-md border border-input bg-surface px-3 text-sm" defaultValue={status} id="settings-status" name="status"><option value="active">Active</option><option value="on_hold">On hold</option><option value="completed">Completed</option></select></div>

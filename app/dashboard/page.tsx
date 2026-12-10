@@ -16,11 +16,9 @@ import { getMonthWindow, getRecentMonthWindows } from "@/lib/projects/months";
 import { isTicketPriority, isTicketStatus, isTicketType, type TicketStatus } from "@/lib/projects/validation";
 import { cn } from "@/lib/utils";
 import { InlineEstimateApproval } from "@/components/dashboard/inline-estimate-approval";
-import { ClientProgress } from "@/components/projects/client-progress";
 import { NextActionList, rankNextActions } from "@/components/projects/next-action-list";
 import { Disclosure } from "@/components/ui/disclosure";
-import { clientProgressIndex, getNextAction, NEXT_ACTION_TONE_CLASSES } from "@/lib/projects/ticket-meta";
-import { ticketStatusLabel } from "@/lib/projects/labels";
+import { getNextAction, NEXT_ACTION_TONE_CLASSES } from "@/lib/projects/ticket-meta";
 
 export const metadata = { title: "Dashboard" };
 export const instant = false;
@@ -48,13 +46,15 @@ export default async function DashboardPage() {
   const currentMonth = getMonthWindow();
   const previousMonth = getMonthWindow(new Date(), -1);
   const reportMonths = getRecentMonthWindows(6);
+  // One month before the report window is needed to work out the first month's carried-over hours.
+  const reportLeadMonth = getMonthWindow(new Date(), -reportMonths.length);
 
   const hoursRequest = isClient || isManager
-    ? supabase.rpc("get_project_daily_time_totals", { period_start: isClient ? reportMonths[0].start : previousMonth.start, period_end: currentMonth.endExclusive })
+    ? supabase.rpc("get_project_daily_time_totals", { period_start: isClient ? reportLeadMonth.start : previousMonth.start, period_end: currentMonth.endExclusive })
     : Promise.resolve({ data: [] as DailyHours[] });
   const { data: projects } = await supabase
     .from("projects")
-    .select("id, name, description, project_type, retainer_hours, status, risk, rollover_enabled, rollover_cap_hours")
+    .select("id, name, description, project_type, retainer_hours, status, risk, rollover_cap_hours")
     .order("created_at", { ascending: false });
   const projectIds = (projects ?? []).map((project) => project.id);
   const clientProject = isClient ? projects?.[0] : null;
@@ -89,13 +89,13 @@ export default async function DashboardPage() {
   const completedTickets = visibleTickets.filter((ticket) => ticket.status === "completed");
   const overdueTickets = activeTickets.filter(isOverdue);
 
-  function retainerFor(project: NonNullable<typeof projects>[number]) {
+  function retainerFor(project: NonNullable<typeof projects>[number], month = currentMonth, priorMonth = previousMonth) {
     const base = Number(project.retainer_hours ?? 0);
-    const previousUsed = Math.max(0, sumHours(project.id, previousMonth.start, previousMonth.endExclusive));
+    const previousUsed = Math.max(0, sumHours(project.id, priorMonth.start, priorMonth.endExclusive));
     const unused = Math.max(0, base - previousUsed);
-    const rollover = project.rollover_enabled ? Math.min(unused, project.rollover_cap_hours === null ? unused : Number(project.rollover_cap_hours)) : 0;
-    const used = Math.max(0, sumHours(project.id, currentMonth.start, currentMonth.endExclusive));
-    return { allocation: base + rollover, used };
+    const rollover = Math.min(unused, project.rollover_cap_hours === null ? unused : Number(project.rollover_cap_hours));
+    const used = Math.max(0, sumHours(project.id, month.start, month.endExclusive));
+    return { base, rollover, allocation: base + rollover, used };
   }
 
   if (isClient) {
@@ -104,15 +104,10 @@ export default async function DashboardPage() {
     const remainingRetainer = retainer ? Math.max(0, retainer.allocation - retainer.used - committedHours) : 0;
     const clientTickets = (tickets ?? []).filter((ticket) => ticket.project_id === clientProject?.id);
     const awaitingApproval = clientTickets.filter((ticket) => ticket.approval_status === "pending" || ticket.approval_status === "uat_pending");
-    const inFlight = clientTickets
-      .filter((ticket) => isTicketStatus(ticket.status) && ticket.status !== "archived" && ticket.status !== "completed")
-      .map((ticket) => ({ ticket: { ...ticket, status: ticket.status as TicketStatus }, next: getNextAction({ ...ticket, status: ticket.status as TicketStatus }, true) }))
-      .slice(0, 6);
-    const monthPoints = clientProject ? reportMonths.map((month) => ({
-      label: month.shortLabel,
-      used: sumHours(clientProject.id, month.start, month.endExclusive),
-      capacity: Number(clientProject.retainer_hours ?? 0),
-    })) : [];
+    const monthPoints = clientProject ? reportMonths.map((month, index) => {
+      const { base, rollover, used } = retainerFor(clientProject, month, index === 0 ? reportLeadMonth : reportMonths[index - 1]);
+      return { label: month.shortLabel, used, base, rollover };
+    }) : [];
     // Clients receive only the fields their board renders; costs and assignees stay on the server.
     const boardTickets: BoardTicket[] = clientTickets
       .filter((ticket) => ticket.status !== "archived" && isTicketStatus(ticket.status) && isTicketPriority(ticket.priority) && isTicketType(ticket.ticket_type))
@@ -140,7 +135,7 @@ export default async function DashboardPage() {
     return (
       <main className="min-h-svh bg-canvas text-slate-950">
         <AppHeader />
-        <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
+        <div className="mx-auto max-w-[1800px] px-5 py-8 sm:px-8 sm:py-12">
           <PageHero
             actions={<span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-4 py-2 text-xs text-white/70"><CalendarDays aria-hidden="true" className="size-4" />Client</span>}
             description="Request work, approve estimates, and see exactly where every request stands."
@@ -177,7 +172,7 @@ export default async function DashboardPage() {
                 <StatCard icon={FolderKanban} label="Workspace" tone="dark" value={<span className="text-xl">{clientProject.name}</span>} />
                 <StatCard icon={ListChecks} label="Active requests" tone="info" value={activeTickets.length} />
                 <StatCard icon={CheckCircle2} label="Delivered" tone="success" value={completedTickets.length} />
-                <StatCard hint={retainer ? `${retainer.used.toFixed(1)}h used · ${committedHours.toFixed(1)}h approved` : undefined} icon={Gauge} label="Retainer available this month" tone="brand" value={retainer && retainer.allocation > 0 ? `${remainingRetainer.toFixed(1)}h` : "—"} />
+                <StatCard hint={retainer ? <>{retainer.base.toFixed(1)}h retainer + {retainer.rollover.toFixed(1)}h carried over<br />{retainer.used.toFixed(1)}h used · {committedHours.toFixed(1)}h approved</> : undefined} icon={Gauge} label="Retainer available this month" tone="brand" value={retainer && retainer.allocation > 0 ? `${remainingRetainer.toFixed(1)}h` : "—"} />
               </section>
 
               <section className="mt-10 animate-fade-up rounded-2xl border border-stone-200 bg-surface p-6 shadow-sm">
@@ -190,28 +185,12 @@ export default async function DashboardPage() {
                   <TicketComposer clientRequest projectId={clientProject.id} />
                 </div>
               </section>
-              {inFlight.length > 0 && (
-                <section aria-labelledby="progress-heading" className="mt-10 animate-fade-up">
-                  <div className="mb-4"><p className="eyebrow">At a glance</p><h2 className="font-display mt-2 text-3xl" id="progress-heading">Where your requests stand</h2></div>
-                  <ul className="stagger grid gap-3 md:grid-cols-2">
-                    {inFlight.map(({ ticket, next }) => (
-                      <li key={ticket.id}>
-                        <Link className="card-lift block rounded-2xl border border-stone-200 bg-surface p-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" href={`/projects/${ticket.project_id}/tickets/${ticket.id}`}>
-                          <span className="flex items-start justify-between gap-3"><span className="line-clamp-2 text-sm font-semibold">{ticket.title}</span><span className={cn("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1", NEXT_ACTION_TONE_CLASSES[next.tone])}>{next.label}</span></span>
-                          <span className="mt-1 block text-xs text-slate-500">{ticketStatusLabel(ticket.status, true)}{ticket.due_date ? ` · Target ${formatDate(ticket.due_date)}` : ""}</span>
-                          <span className="mt-4 block"><ClientProgress index={clientProgressIndex(ticket)} /></span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {clientProject.project_type === "retainer" && <Disclosure className="mt-8" icon={<Gauge aria-hidden="true" className="size-4 text-pink-600" />} meta="Last 6 months" title="Monthly usage report"><ClientMonthlyReport points={monthPoints} /></Disclosure>}
               <section className="mt-10">
                 <div className="mb-5"><p className="eyebrow">Request workflow</p><h2 className="font-display mt-2 text-3xl">Delivery board</h2><p className="mt-2 text-sm text-slate-500">Track requests from submission and estimate approval through review and delivery.</p></div>
                 <KanbanBoard clientView moveRules="none" projectId={clientProject.id} tickets={boardTickets} today={today} />
               </section>
               <ArchivedTicketList clientView projectId={clientProject.id} tickets={archivedTickets} />
+              {clientProject.project_type === "retainer" && <Disclosure className="mt-8" icon={<Gauge aria-hidden="true" className="size-4 text-pink-600" />} meta="Last 6 months" title="Monthly usage report"><ClientMonthlyReport points={monthPoints} /></Disclosure>}
             </>
           ) : (
             <div className="mt-10 rounded-2xl border border-dashed border-stone-300 bg-surface">

@@ -28,7 +28,7 @@ export default async function ProjectsPage() {
   const userId = typeof claims.sub === "string" ? claims.sub : "";
   const [{ data: roleRecord }, { data: projects }] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
-    supabase.from("projects").select("id, name, description, created_at, project_type, client_logo_url, repository_url, retainer_hours, hourly_rate, sprint_start_date, status, risk, rollover_enabled, rollover_cap_hours").order("created_at", { ascending: false }),
+    supabase.from("projects").select("id, name, description, created_at, project_type, client_logo_url, repository_url, retainer_hours, hourly_rate, sprint_start_date, status, risk, rollover_cap_hours").order("created_at", { ascending: false }),
   ]);
   const role = roleRecord?.role;
   const isClient = role === "client";
@@ -37,7 +37,7 @@ export default async function ProjectsPage() {
   const isDeliveryTeam = !isClient && !isManagement;
   const showRates = isManagement;
   const projectRows = (projects ?? []) as Array<{
-    id: string; name: string; description: string | null; created_at: string; project_type: "retainer" | "new_build"; client_logo_url: string | null; repository_url: string | null; retainer_hours: number | null; hourly_rate: number | null; sprint_start_date: string; status: "active" | "on_hold" | "completed"; risk: "on_track" | "at_risk" | "off_track"; rollover_enabled: boolean; rollover_cap_hours: number | null;
+    id: string; name: string; description: string | null; created_at: string; project_type: "retainer" | "new_build"; client_logo_url: string | null; repository_url: string | null; retainer_hours: number | null; hourly_rate: number | null; sprint_start_date: string; status: "active" | "on_hold" | "completed"; risk: "on_track" | "at_risk" | "off_track"; rollover_cap_hours: number | null;
   }>;
   const projectIds = projectRows.map((project) => project.id);
   const currentMonth = getMonthWindow();
@@ -99,7 +99,7 @@ export default async function ProjectsPage() {
       const usedThisMonth = Math.max(0, monthlyHours.get(project.id) ?? 0);
       const baseHours = Number(project.retainer_hours ?? 0);
       const previousUnused = Math.max(0, baseHours - Math.max(0, previousMonthlyHours.get(project.id) ?? 0));
-      const rolloverHours = project.rollover_enabled ? Math.min(previousUnused, project.rollover_cap_hours === null ? previousUnused : Number(project.rollover_cap_hours)) : 0;
+      const rolloverHours = Math.min(previousUnused, project.rollover_cap_hours === null ? previousUnused : Number(project.rollover_cap_hours));
       const remainingHours = Math.max(0, baseHours + rolloverHours - usedThisMonth);
       const sprintLabel = formatSprintLabel(project.sprint_start_date);
       return <Link className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-surface p-6 shadow-[0_1px_2px_rgba(23,23,23,.04)] transition duration-300 before:absolute before:inset-x-0 before:top-0 before:h-1 before:origin-left before:scale-x-0 before:bg-brand before:transition-transform hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_20px_50px_rgba(23,23,23,.09)] hover:before:scale-x-100" href={`/projects/${project.id}`} key={project.id}>

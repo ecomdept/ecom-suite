@@ -37,10 +37,6 @@ function getOptionalString(formData: FormData, key: string) {
   return getString(formData, key).trim() || null;
 }
 
-function getBoolean(formData: FormData, key: string) {
-  return formData.get(key) === "on" || formData.get(key) === "true";
-}
-
 function isIsoDate(value: string | null) {
   if (value === null) return true;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -633,7 +629,6 @@ export async function updateProjectSettingsAction(
   const repositoryUrl = getOptionalString(formData, "repositoryUrl");
   const status = getString(formData, "status");
   const risk = getString(formData, "risk");
-  const rolloverEnabled = getBoolean(formData, "rolloverEnabled");
   const rolloverCapHours = parseOptionalNonnegativeNumber(getString(formData, "rolloverCapHours"), 100000);
 
   if (!isUuid(projectId)) return { error: "Invalid project." };
@@ -664,8 +659,8 @@ export async function updateProjectSettingsAction(
       status,
       risk,
       currency: "USD",
-      rollover_enabled: projectType === "retainer" && rolloverEnabled,
-      rollover_cap_hours: projectType === "retainer" && rolloverEnabled ? rolloverCapHours : null,
+      rollover_enabled: projectType === "retainer",
+      rollover_cap_hours: projectType === "retainer" ? rolloverCapHours : null,
     })
     .eq("id", projectId)
     .select("id");
