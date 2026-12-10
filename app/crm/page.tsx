@@ -58,5 +58,5 @@ export default async function CrmPage() {
     };
   });
 
-  return <main className="min-h-svh bg-[#f6f3ee] text-slate-950"><AppHeader/><ClientCrmDashboard migrationMissing={Boolean(accountError)} rows={rows} staff={staff}/></main>;
+  return <main className="min-h-svh bg-canvas text-slate-950"><AppHeader/><ClientCrmDashboard migrationMissing={Boolean(accountError)} rows={rows} staff={staff}/></main>;
 }

@@ -36,10 +36,10 @@ export function TicketComposer({ projectId, clientRequest = false, members = [],
 
       <dialog
         aria-labelledby="create-ticket-title"
-        className={`m-auto overflow-hidden border border-stone-200 bg-white p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/55 ${
+        className={`m-auto overflow-clip border border-stone-200 bg-surface p-0 text-slate-950 shadow-2xl dialog-motion ${
           isFullScreen
             ? "h-svh max-h-none w-screen max-w-none rounded-none"
-            : "max-h-[90svh] w-[calc(100%_-_2rem)] max-w-2xl rounded-2xl"
+            : "max-h-[92svh] w-[calc(100%_-_2rem)] max-w-3xl rounded-2xl"
         }`}
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog();

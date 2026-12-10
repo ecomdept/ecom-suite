@@ -47,6 +47,7 @@ export async function updateClientAccountAction(previousState: CrmActionState, f
 
   if (!isUuid(projectId)) return { error: "Invalid client account." };
   if (!services.length) return { error: "Select at least one service." };
+  if ([pocName, pocPhone, location, timezone].some((field) => (field?.length ?? 0) > 200) || [pocEmail, billingEmail].some((field) => (field?.length ?? 0) > 320)) return { error: "One of the contact fields is too long." };
   if (!["active", "renewal_due", "paused", "ended"].includes(contractStatus)) return { error: "Select a valid contract status." };
   if (![retainerStartDate, retainerEndDate, renewalDate].every(validDate)) return { error: "Enter valid contract dates." };
   if (retainerStartDate && retainerEndDate && retainerEndDate < retainerStartDate) return { error: "The end date cannot be before the start date." };
@@ -61,6 +62,16 @@ export async function updateClientAccountAction(previousState: CrmActionState, f
   const userId = typeof claims.sub === "string" ? claims.sub : "";
   const { data: roleRecord } = await supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle();
   if (roleRecord?.role !== "admin" && roleRecord?.role !== "project_manager") return { error: "Only administrators and project managers can update the CRM." };
+
+  const staffIds = [projectManagerId, primaryDeveloperId].filter((id): id is string => Boolean(id));
+  const [{ data: project }, { data: staffRoles }] = await Promise.all([
+    supabase.from("projects").select("project_type").eq("id", projectId).maybeSingle(),
+    staffIds.length ? supabase.from("user_roles").select("user_id, role, additional_roles").in("user_id", staffIds) : Promise.resolve({ data: [] }),
+  ]);
+  if (project?.project_type !== "retainer") return { error: "Only retainer projects have a client account." };
+  const holdsRole = (staffId: string | null, role: string) => !staffId || (staffRoles ?? []).some((row) => row.user_id === staffId && (row.role === role || (row.additional_roles ?? []).includes(role)));
+  if (!holdsRole(projectManagerId, "project_manager")) return { error: "The selected project manager does not have the project manager role." };
+  if (!holdsRole(primaryDeveloperId, "developer")) return { error: "The selected developer does not have the developer role." };
 
   const [{ error: accountError }, { error: projectError }] = await Promise.all([
     supabase.from("client_accounts").upsert({ project_id: projectId, services, retainer_start_date: retainerStartDate, retainer_end_date: retainerEndDate, renewal_date: renewalDate, contract_status: contractStatus, project_manager_id: projectManagerId, primary_developer_id: primaryDeveloperId, poc_name: pocName, poc_email: pocEmail, poc_phone: pocPhone, billing_email: billingEmail, location, timezone, website_url: websiteUrl, notes }, { onConflict: "project_id" }),

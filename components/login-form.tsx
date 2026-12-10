@@ -24,14 +24,14 @@ export function LoginForm({ next = "/dashboard" }: { next?: string }) {
         <input name="next" type="hidden" value={next} />
         <div className="space-y-2">
           <Label htmlFor="email">Email address</Label>
-          <Input autoComplete="email" autoFocus className="h-11 bg-white" id="email" maxLength={254} name="email" placeholder="you@company.com" required type="email" />
+          <Input autoComplete="email" autoFocus className="h-11 bg-surface" id="email" maxLength={254} name="email" placeholder="you@company.com" required type="email" />
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="password">Password</Label>
             <Link className="text-sm font-medium text-pink-600 hover:text-pink-500" href="/auth/forgot-password">Forgot password?</Link>
           </div>
-          <Input autoComplete="current-password" className="h-11 bg-white" id="password" name="password" required type="password" />
+          <Input autoComplete="current-password" className="h-11 bg-surface" id="password" name="password" required type="password" />
         </div>
         <FormMessage error={state.error} />
         <Button className="h-11 w-full bg-pink-600 hover:bg-pink-500" disabled={pending} type="submit">

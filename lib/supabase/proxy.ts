@@ -47,8 +47,8 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
   const pathname = request.nextUrl.pathname;
-  const isProtected = pathname === "/dashboard" || pathname.startsWith("/dashboard/") || pathname === "/projects" || pathname.startsWith("/projects/") || pathname === "/protected" || pathname.startsWith("/protected/");
-  const isGuestOnly = pathname === "/auth/login";
+  const isProtected = pathname !== "/" && !pathname.startsWith("/auth/");
+  const isGuestOnly = pathname === "/auth/login" || pathname === "/auth/forgot-password";
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone();

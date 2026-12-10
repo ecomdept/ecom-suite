@@ -30,7 +30,7 @@ export function CommentForm({ projectId, ticketId, members, canCreateInternalNot
     setMentionedMembers([]);
     setMentionQuery(undefined);
     setVisibility("public");
-  }, [state.success]);
+  }, [state]);
 
   function updateMentionState(value: string, cursor: number) {
     if (visibility === "internal") {
@@ -66,13 +66,13 @@ export function CommentForm({ projectId, ticketId, members, canCreateInternalNot
       <input name="projectId" type="hidden" value={projectId} /><input name="ticketId" type="hidden" value={ticketId} />
       <input name="commentVisibility" type="hidden" value={visibility} />
       {visibility === "public" && mentionedMembers.filter((member) => content.includes(`@${member.name}`)).map((member) => <input key={member.id} name="mentionedUserIds" type="hidden" value={member.id} />)}
-      {canCreateInternalNote && <div aria-label="Comment visibility" className="flex w-fit rounded-lg bg-stone-200/70 p-1" role="group"><button aria-pressed={visibility === "public"} className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${visibility === "public" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`} onClick={() => { setVisibility("public"); setMentionQuery(undefined); }} type="button">Reply to client</button><button aria-pressed={visibility === "internal"} className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${visibility === "internal" ? "bg-amber-100 text-amber-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`} onClick={() => { setVisibility("internal"); setMentionQuery(undefined); setMentionedMembers([]); }} type="button">Internal note</button></div>}
+      {canCreateInternalNote && <div aria-label="Comment visibility" className="flex w-fit rounded-lg bg-stone-200/70 p-1" role="group"><button aria-pressed={visibility === "public"} className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${visibility === "public" ? "bg-surface text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`} onClick={() => { setVisibility("public"); setMentionQuery(undefined); }} type="button">Reply to client</button><button aria-pressed={visibility === "internal"} className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${visibility === "internal" ? "bg-amber-100 text-amber-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`} onClick={() => { setVisibility("internal"); setMentionQuery(undefined); setMentionedMembers([]); }} type="button">Internal note</button></div>}
       <div className="relative space-y-2">
-        <div className="flex items-center justify-between gap-3"><Label htmlFor="comment-content">{visibility === "internal" ? "Add an internal note" : "Add a comment"}</Label>{visibility === "public" && <span className="flex items-center gap-1 text-xs text-slate-400"><AtSign aria-hidden="true" className="size-3" />Type @ to mention someone</span>}</div>
+        <div className="flex items-center justify-between gap-3"><Label htmlFor="comment-content">{visibility === "internal" ? "Add an internal note" : "Add a comment"}</Label>{visibility === "public" && <span className="flex items-center gap-1 text-xs text-slate-500"><AtSign aria-hidden="true" className="size-3" />Type @ to mention someone</span>}</div>
         <textarea
           aria-autocomplete="list"
           aria-controls="mention-suggestions"
-          className="min-h-28 w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+          className="min-h-28 w-full resize-y rounded-lg border border-input bg-surface px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
           id="comment-content"
           maxLength={2000}
           name="content"
@@ -89,7 +89,7 @@ export function CommentForm({ projectId, ticketId, members, canCreateInternalNot
           required
           value={content}
         />
-        {visibility === "public" && mentionQuery !== undefined && suggestions.length > 0 && <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl" id="mention-suggestions" role="listbox">{suggestions.map((member, index) => <button aria-selected={index === activeIndex} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${index === activeIndex ? "bg-pink-50" : "hover:bg-slate-50"}`} key={member.id} onClick={() => chooseMention(member)} role="option" type="button"><span className="grid size-8 place-items-center rounded-full bg-pink-100 text-xs font-semibold text-pink-700">{member.name.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span><span className="text-sm font-medium text-slate-900">{member.name}</span></button>)}</div>}
+        {visibility === "public" && mentionQuery !== undefined && suggestions.length > 0 && <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-stone-200 bg-surface p-1.5 shadow-xl" id="mention-suggestions" role="listbox">{suggestions.map((member, index) => <button aria-selected={index === activeIndex} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${index === activeIndex ? "bg-pink-50" : "hover:bg-slate-50"}`} key={member.id} onClick={() => chooseMention(member)} role="option" type="button"><span className="grid size-8 place-items-center rounded-full bg-pink-100 text-xs font-semibold text-pink-700">{member.name.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span><span className="text-sm font-medium text-slate-900">{member.name}</span></button>)}</div>}
         {visibility === "internal" && <p className="text-xs text-amber-700">Only administrators and assigned agency team members can read this note.</p>}
       </div>
       <FormMessage error={state.error} success={state.success} />

@@ -45,8 +45,8 @@ export function UpdatePasswordForm({ flow = "recovery" }: { flow?: "recovery" | 
       ) : (
         <form action={formAction} className="mt-8 space-y-5" onSubmit={validateBeforeSubmit}>
           <input name="flow" type="hidden" value={flow} />
-          <div className="space-y-2"><Label htmlFor="password">New password</Label><Input autoComplete="new-password" autoFocus className="h-11 bg-white" id="password" maxLength={72} minLength={PASSWORD_MIN_LENGTH} name="password" required type="password" /></div>
-          <div className="space-y-2"><Label htmlFor="confirmPassword">Confirm new password</Label><Input autoComplete="new-password" className="h-11 bg-white" id="confirmPassword" maxLength={72} minLength={PASSWORD_MIN_LENGTH} name="confirmPassword" required type="password" /></div>
+          <div className="space-y-2"><Label htmlFor="password">New password</Label><Input autoComplete="new-password" autoFocus className="h-11 bg-surface" id="password" maxLength={72} minLength={PASSWORD_MIN_LENGTH} name="password" required type="password" /></div>
+          <div className="space-y-2"><Label htmlFor="confirmPassword">Confirm new password</Label><Input autoComplete="new-password" className="h-11 bg-surface" id="confirmPassword" maxLength={72} minLength={PASSWORD_MIN_LENGTH} name="confirmPassword" required type="password" /></div>
           <FormMessage error={clientError ?? state.error} />
           <Button className="h-11 w-full bg-pink-600 hover:bg-pink-500" disabled={pending} type="submit">
             {pending && <Loader2 aria-hidden="true" className="animate-spin" />}

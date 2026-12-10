@@ -70,7 +70,7 @@ export async function AdminUserList() {
   return (
     <section
       aria-labelledby="users-heading"
-      className="mt-10 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm"
+      className="mt-10 overflow-hidden rounded-2xl border border-stone-200 bg-surface shadow-sm"
     >
       <div className="flex items-center justify-between gap-4 border-b border-stone-100 px-5 py-5 sm:px-7">
         <div className="flex items-start gap-3">
@@ -131,7 +131,7 @@ export async function AdminUserList() {
                     </div>
                   </td>
                   <td className="px-5 py-4">
-                    <div className="flex flex-wrap gap-1.5">{roles.length ? roles.map((role) => <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-slate-700" key={role}>{ROLE_LABELS[role]}</span>) : <span className="text-xs text-slate-400">Not assigned</span>}</div>
+                    <div className="flex flex-wrap gap-1.5">{roles.length ? roles.map((role) => <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-slate-700" key={role}>{ROLE_LABELS[role]}</span>) : <span className="text-xs text-slate-500">Not assigned</span>}</div>
                   </td>
                   <td className="px-5 py-4">
                     <span className={`inline-flex items-center gap-2 text-xs font-medium ${confirmed ? "text-emerald-700" : "text-amber-700"}`}>
@@ -143,7 +143,7 @@ export async function AdminUserList() {
                     {formatDate(user.created_at)}
                   </td>
                   <td className="px-5 py-4 text-right sm:pr-7">
-                    <div className="flex justify-end gap-2"><EditUserDialog email={user.email ?? ""} fullName={name} isCurrentUser={user.id === currentUserId} roles={roles} userId={user.id}/>{user.id === currentUserId ? <span className="self-center text-xs font-medium text-slate-400">You</span> : <DeleteUserButton userId={user.id} userName={name}/>}</div>
+                    <div className="flex justify-end gap-2"><EditUserDialog email={user.email ?? ""} fullName={name} isCurrentUser={user.id === currentUserId} roles={roles} userId={user.id}/>{user.id === currentUserId ? <span className="self-center text-xs font-medium text-slate-500">You</span> : <DeleteUserButton userId={user.id} userName={name}/>}</div>
                   </td>
                 </tr>
               );

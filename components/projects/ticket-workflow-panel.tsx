@@ -88,7 +88,7 @@ export function TicketWorkflowPanel({
               value={isIncreaseRequest ? "increase" : "initial"}
             />
             <Button
-              className="bg-emerald-600 hover:bg-emerald-500"
+              className="bg-emerald-600 hover:bg-emerald-500 dark:text-ink"
               disabled={estimatePending}
               type="submit"
             >
@@ -140,7 +140,7 @@ export function TicketWorkflowPanel({
             <input name="ticketId" type="hidden" value={ticketId} />
             <input name="decision" type="hidden" value="approve" />
             <Button
-              className="bg-emerald-600 hover:bg-emerald-500"
+              className="bg-emerald-600 hover:bg-emerald-500 dark:text-ink"
               disabled={uatPending}
               type="submit"
             >
@@ -152,7 +152,7 @@ export function TicketWorkflowPanel({
               Accept UAT
             </Button>
           </form>
-          <details className="w-full rounded-xl border border-fuchsia-200 bg-white p-4 sm:max-w-xl">
+          <details className="w-full rounded-xl border border-fuchsia-200 bg-surface p-4 sm:max-w-xl">
             <summary className="cursor-pointer list-none text-sm font-medium text-fuchsia-800 marker:hidden">
               <span className="inline-flex items-center gap-2">
                 <RotateCcw className="size-4" />
@@ -220,7 +220,7 @@ export function TicketWorkflowPanel({
     const minimumEstimate = Math.round((estimatedHours + 0.25) * 100) / 100;
 
     return (
-      <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-stone-200 bg-surface p-5 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wider text-pink-600">
           Estimate management
         </p>
@@ -271,7 +271,7 @@ export function TicketWorkflowPanel({
   if (["uat_pending", "uat_approved"].includes(approvalStatus)) return null;
 
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-stone-200 bg-surface p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wider text-pink-600">
         PM workflow
       </p>
@@ -286,7 +286,7 @@ export function TicketWorkflowPanel({
         <div className="space-y-2">
           <Label htmlFor="work-category">Work category</Label>
           <select
-            className="flex h-10 w-full rounded-md border border-input bg-white px-3 text-sm"
+            className="flex h-10 w-full rounded-md border border-input bg-surface px-3 text-sm"
             defaultValue={workCategory ?? "dev_work"}
             id="work-category"
             name="workCategory"

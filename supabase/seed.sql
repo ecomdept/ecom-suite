@@ -264,7 +264,7 @@ begin
       '20000000-0000-4000-8000-000000000008', retainer_project,
       'Remove deprecated tracking script',
       'Archived example from an earlier delivery month.',
-      'archived', 'medium', 'admin_work', 'admin_work', 'uat_approved', 2, 2, 350,
+      'archived', 'medium', 'feature_update', 'admin_work', 'uat_approved', 2, 2, 350,
       null, current_date - 55, seed_owner, now() - interval '65 days',
       now() - interval '55 days',
       'The deprecated script no longer loads and replacement analytics remain operational.',

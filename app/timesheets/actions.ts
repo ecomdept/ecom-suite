@@ -35,7 +35,7 @@ export async function updateTimesheetEntryAction(
   ]);
   if (!roleRecord?.role || roleRecord.role === "client") return { error: "Timesheets are not available for this account." };
   if (!entry) return { error: "The timesheet entry could not be found." };
-  if (entry.worker_id !== userId && roleRecord.role !== "admin") return { error: "You can only update your own timesheet." };
+  if (entry.worker_id !== userId && roleRecord.role !== "admin" && roleRecord.role !== "project_manager") return { error: "You can only update your own timesheet." };
 
   const { error } = await supabase.rpc("update_timesheet_entry", {
     target_entry_id: entryId,

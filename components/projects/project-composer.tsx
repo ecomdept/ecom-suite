@@ -26,7 +26,7 @@ export function ProjectComposer({ users }: { users: ProjectMemberOption[] }) {
       </Button>
       <dialog
         aria-labelledby="create-project-title"
-        className="m-auto max-h-[92svh] w-[calc(100%_-_2rem)] max-w-3xl overflow-hidden rounded-2xl border border-stone-200 bg-white p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/55"
+        className="m-auto max-h-[92svh] w-[calc(100%_-_2rem)] max-w-3xl overflow-clip rounded-2xl border border-stone-200 bg-surface p-0 text-slate-950 shadow-2xl dialog-motion"
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog();
         }}

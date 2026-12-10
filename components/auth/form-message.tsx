@@ -7,7 +7,7 @@ export function FormMessage({ error, success }: { error?: string; success?: stri
   return (
     <div
       aria-live="polite"
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm ${
+      className={`flex animate-fade-up items-start gap-2 rounded-lg border px-3 py-2.5 text-sm ${
         error
           ? "border-red-200 bg-red-50 text-red-700"
           : "border-emerald-200 bg-emerald-50 text-emerald-700"

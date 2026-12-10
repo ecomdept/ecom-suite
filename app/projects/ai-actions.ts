@@ -77,7 +77,7 @@ export async function deleteTicketAnalysisAction(
     return { error: "Only administrators and project managers can delete an analysis." };
   }
 
-  const { error } = await supabase.from("ticket_ai_analyses").delete().eq("id", analysisId);
+  const { data: deleted, error } = await supabase.from("ticket_ai_analyses").delete().eq("id", analysisId).eq("ticket_id", ticketId).select("id");
 
   if (error) {
     if (isMissingAnalysisTable(error.code)) {
@@ -85,6 +85,7 @@ export async function deleteTicketAnalysisAction(
     }
     return { error: "The analysis could not be deleted." };
   }
+  if (!deleted?.length) return { error: "The analysis could not be deleted." };
 
   revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
   return { success: "Analysis deleted." };

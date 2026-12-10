@@ -24,7 +24,7 @@ function CostRateRow({ member }: { member: CostRateMember }) {
 
 export function TeamCostRates({ members }: { members: CostRateMember[] }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-surface shadow-sm">
       <div className="px-5 py-5 sm:px-7"><h2 className="font-semibold">Internal delivery costs</h2><p className="mt-1 text-sm text-slate-500">Private admin-only rates used to estimate labor cost and gross profit. These values never appear in project or client views.</p></div>
       {members.length ? members.map((member) => <CostRateRow key={member.id} member={member} />) : <p className="border-t border-stone-100 px-7 py-8 text-sm text-slate-500">No agency team members found.</p>}
     </section>

@@ -38,7 +38,7 @@ export function EditUserDialog({
 
   useEffect(() => {
     if (state.success) dialogRef.current?.close();
-  }, [state.success]);
+  }, [state]);
 
   function toggleRole(role: AppRole, checked: boolean) {
     setSelectedRoles((current) =>
@@ -64,7 +64,7 @@ export function EditUserDialog({
       </Button>
       <dialog
         aria-labelledby={`edit-user-${userId}`}
-        className="m-auto w-[calc(100%_-_2rem)] max-w-xl rounded-2xl border border-stone-200 bg-white p-0 text-left text-slate-950 shadow-2xl backdrop:bg-slate-950/55"
+        className="m-auto w-[calc(100%_-_2rem)] max-w-xl rounded-2xl border border-stone-200 bg-surface p-0 text-left text-slate-950 shadow-2xl dialog-motion"
         ref={dialogRef}
       >
         <div className="flex items-start justify-between gap-4 border-b border-stone-100 px-5 py-4 sm:px-6">
@@ -133,7 +133,7 @@ export function EditUserDialog({
 
                 return (
                   <label
-                    className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${disabled ? "cursor-not-allowed bg-stone-50 text-slate-400" : "cursor-pointer bg-white hover:border-pink-200"}`}
+                    className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${disabled ? "cursor-not-allowed bg-stone-50 text-slate-500" : "cursor-pointer bg-surface hover:border-pink-200"}`}
                     key={role}
                   >
                     <input

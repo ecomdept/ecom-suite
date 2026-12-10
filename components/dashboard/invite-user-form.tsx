@@ -73,7 +73,7 @@ export function InviteUserForm() {
 
             return (
               <label
-                className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${disabled ? "cursor-not-allowed bg-stone-50 text-slate-400" : "cursor-pointer bg-white hover:border-pink-200"}`}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${disabled ? "cursor-not-allowed bg-stone-50 text-slate-500" : "cursor-pointer bg-surface hover:border-pink-200"}`}
                 key={role}
               >
                 <input

@@ -52,9 +52,9 @@ function Disclosure({ title, count, children }: { title: string; count?: number;
   return (
     <details className="group rounded-xl border border-stone-200">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium marker:hidden">
-        <ChevronRight aria-hidden="true" className="size-4 text-slate-400 transition-transform group-open:rotate-90" />
+        <ChevronRight aria-hidden="true" className="size-4 text-slate-500 transition-transform group-open:rotate-90" />
         {title}
-        {count !== undefined && <span className="text-xs font-normal text-slate-400">({count})</span>}
+        {count !== undefined && <span className="text-xs font-normal text-slate-500">({count})</span>}
       </summary>
       <div className="border-t border-stone-100 p-4">{children}</div>
     </details>
@@ -79,7 +79,7 @@ export function TicketAnalysisPanel({
 
   if (!analysis || !analysis.result) {
     return (
-      <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="use-cases-heading">
+      <section className="rounded-2xl border border-stone-200 bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="use-cases-heading">
         <div className="flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-xl bg-pink-50 text-pink-600"><Sparkles aria-hidden="true" className="size-4" /></span>
           <h2 className="text-lg font-semibold" id="use-cases-heading">Use Cases</h2>
@@ -98,7 +98,7 @@ export function TicketAnalysisPanel({
   const tldrMarkdown = tldr.map((bullet) => `- ${bullet}`).join("\n");
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm" aria-labelledby="use-cases-heading">
+    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-surface shadow-sm" aria-labelledby="use-cases-heading">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-5 sm:px-7">
         <div className="flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-xl bg-pink-50 text-pink-600"><Sparkles aria-hidden="true" className="size-4" /></span>
@@ -132,7 +132,7 @@ export function TicketAnalysisPanel({
 
         <div className="grid gap-2">
           <Disclosure title="Reasoning">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Read as</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Read as</p>
             <p className="mt-1.5 text-sm leading-6 text-slate-700">{result.interpreted_request}</p>
             <MarkdownContent className="mt-4" content={result.verdict_reasoning} />
             {result.detected_stack.length > 0 && (
@@ -206,7 +206,7 @@ export function TicketAnalysisPanel({
               <p className="mt-1 text-xs text-slate-500">Review and edit before publishing. Everyone on the ticket sees this, including the client.</p>
             </div>
             <textarea
-              className="min-h-28 w-full rounded-md border border-input bg-white p-3 font-mono text-xs leading-5"
+              className="min-h-28 w-full rounded-md border border-input bg-surface p-3 font-mono text-xs leading-5"
               defaultValue={clientSummary ?? tldrMarkdown}
               id="client-summary"
               maxLength={4000}
@@ -221,7 +221,7 @@ export function TicketAnalysisPanel({
           </form>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-xs text-slate-500">
           <p>
             Analysed {formatDateTime(analysis.created_at)} UTC
             {analysis.author_name ? ` by ${analysis.author_name}` : ""}

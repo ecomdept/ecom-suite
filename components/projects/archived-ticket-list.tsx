@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Archive } from "lucide-react";
+import { Archive, ChevronDown } from "lucide-react";
 
 export type ArchivedTicketRow = {
   id: string;
@@ -52,9 +52,9 @@ export function ArchivedTicketList({
   });
 
   return (
-    <section aria-labelledby="archive-heading" className="mt-12">
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
+    <details className="disclosure group mt-12" aria-labelledby="archive-heading">
+      <summary className="flex items-center gap-4 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <div className="min-w-0 flex-1">
           <p className="eyebrow">History</p>
           <h2 className="font-display mt-2 text-3xl leading-none" id="archive-heading">
             {clientView ? "Delivered archive" : "Archived tasks"}
@@ -68,13 +68,14 @@ export function ArchivedTicketList({
         <span className="rounded-full bg-stone-200 px-3 py-1 text-xs font-semibold text-slate-600">
           {tickets.length}
         </span>
-      </div>
-
+        <ChevronDown aria-hidden="true" className="disclosure-chevron size-5 text-slate-500" />
+      </summary>
+      <div className="pt-5">
       {ticketsByMonth.size > 0 ? (
         <div className="grid gap-6">
           {[...ticketsByMonth.entries()].map(([month, monthTickets]) => (
             <section
-              className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-2xl border border-stone-200 bg-surface shadow-sm"
               key={month}
             >
               <div className="flex items-center justify-between border-b border-stone-100 bg-slate-50/70 px-5 py-4 sm:px-7">
@@ -83,7 +84,7 @@ export function ArchivedTicketList({
                   {monthTickets.length} {monthTickets.length === 1 ? "task" : "tasks"}
                 </span>
               </div>
-              <div className={`hidden border-b border-stone-100 px-7 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 md:grid ${clientView ? "grid-cols-[minmax(0,1fr)_170px_130px]" : "grid-cols-[minmax(0,1fr)_170px_130px_130px]"}`}>
+              <div className={`hidden border-b border-stone-100 px-7 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 md:grid ${clientView ? "grid-cols-[minmax(0,1fr)_170px_130px]" : "grid-cols-[minmax(0,1fr)_170px_130px_130px]"}`}>
                 <span>Task</span>
                 <span>Date</span>
                 <span>Estimated</span>
@@ -102,7 +103,7 @@ export function ArchivedTicketList({
                       {ticket.title}
                     </Link>
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 md:hidden">
                         Date
                       </p>
                       <time className="text-sm text-slate-600" dateTime={ticket.archivedAt}>
@@ -110,7 +111,7 @@ export function ArchivedTicketList({
                       </time>
                     </div>
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 md:hidden">
                         Estimated
                       </p>
                       <p className="text-sm font-medium text-slate-700">
@@ -118,7 +119,7 @@ export function ArchivedTicketList({
                       </p>
                     </div>
                     {!clientView && <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 md:hidden">
                         Logged
                       </p>
                       <p className="text-sm font-medium text-slate-900">
@@ -132,7 +133,7 @@ export function ArchivedTicketList({
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 px-6 py-12 text-center">
+        <div className="rounded-2xl border border-dashed border-stone-300 bg-surface/60 px-6 py-12 text-center">
           <Archive aria-hidden="true" className="mx-auto size-8 text-slate-300" />
           <p className="mt-3 font-medium text-slate-700">No archived tasks yet</p>
           <p className="mt-1 text-sm text-slate-500">
@@ -142,6 +143,7 @@ export function ArchivedTicketList({
           </p>
         </div>
       )}
-    </section>
+      </div>
+    </details>
   );
 }

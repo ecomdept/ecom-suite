@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth/session";
+import { CONTRIBUTOR_MOVE_MESSAGE } from "@/lib/projects/labels";
+import { getViewer } from "@/lib/auth/viewer";
 import {
   isTicketPriority,
   isTicketStatus,
@@ -23,6 +24,8 @@ import { parseGithubRepoUrl } from "@/lib/github/repo-url";
 export type ProjectActionState = {
   error?: string;
   success?: string;
+  /** Set when a ticket is created so the form can attach screenshots to it. */
+  ticketId?: string;
 };
 
 function getString(formData: FormData, key: string) {
@@ -64,15 +67,25 @@ const projectLogoTypes = new Map([
 ]);
 
 async function getCurrentRole() {
-  const { supabase, claims } = await requireUser();
-  const userId = typeof claims.sub === "string" ? claims.sub : "";
-  const { data: roleRecord } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const viewer = await getViewer();
+  return { supabase: viewer.supabase, userId: viewer.id, role: viewer.primaryRole ?? undefined };
+}
 
-  return { supabase, userId, role: roleRecord?.role };
+function revalidateTicket(projectId: string, ticketId: string) {
+  revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/my-tasks");
+}
+
+const workflowErrors: Array<[string, string]> = [
+  ["must go through the ticket workflow", CONTRIBUTOR_MOVE_MESSAGE],
+  ["client has not approved", "This ticket is waiting for the client to approve its estimate."],
+  ["Only assigned agency team members", "You need to be on this project to move its tickets."],
+];
+
+function workflowErrorMessage(message: string, fallback: string) {
+  return workflowErrors.find(([needle]) => message.includes(needle))?.[1] ?? fallback;
 }
 
 export async function createProjectAction(
@@ -173,6 +186,24 @@ export async function createProjectAction(
   redirect(`/projects/${project.id}`);
 }
 
+function readTicketContext(formData: FormData) {
+  return {
+    pageUrl: getOptionalString(formData, "pageUrl"),
+    environment: getOptionalString(formData, "environment"),
+    businessImpact: getOptionalString(formData, "businessImpact"),
+    neededBy: getOptionalString(formData, "neededBy"),
+    neededByReason: getOptionalString(formData, "neededByReason"),
+    labels: [...new Set(formData.getAll("labels").map((label) => String(label).trim().toLowerCase()).filter((label) => /^[a-z0-9][a-z0-9-]{0,29}$/.test(label)))].slice(0, 12),
+  };
+}
+
+function validateTicketContext({ pageUrl, environment, businessImpact, neededByReason }: { pageUrl: string | null; environment: string | null; businessImpact: string | null; neededByReason: string | null }) {
+  return validateOptionalUrl(pageUrl ?? "", "Page URL") ??
+    validateLongText(environment ?? "", "Device and browser", 300) ??
+    validateLongText(businessImpact ?? "", "Business impact", 2000) ??
+    validateLongText(neededByReason ?? "", "Deadline reason", 300);
+}
+
 export async function createTicketAction(
   previousState: ProjectActionState,
   formData: FormData,
@@ -197,12 +228,19 @@ export async function createTicketAction(
   const assigneeIdValue = getString(formData, "assigneeId");
   const assigneeId = isUuid(assigneeIdValue) ? assigneeIdValue : null;
   const dueDate = getOptionalString(formData, "dueDate");
+  const { pageUrl, environment, businessImpact, neededBy, neededByReason, labels: requestedLabels } = readTicketContext(formData);
   const validationError = validateTicketTitle(title) ?? validateDescription(description);
 
   if (!isUuid(projectId)) return { error: "Invalid project." };
   if (validationError) return { error: validationError };
   if (!isTicketPriority(priority)) return { error: "Select a valid priority." };
   if (!isTicketType(ticketType)) return { error: "Select a valid work type." };
+  if ((ticketType === "bug" || ticketType === "feature_update") && !pageUrl) return { error: "Add the page where this happens." };
+  if (ticketType === "bug" && !actualBehavior) return { error: "Describe what is going wrong." };
+  if (ticketType !== "bug" && !description) return { error: ticketType === "content_update" ? "Describe the content change." : "Describe what you need and why." };
+  if (!isIsoDate(neededBy)) return { error: "Enter a valid needed-by date." };
+  const intakeError = validateTicketContext({ pageUrl, environment, businessImpact, neededByReason });
+  if (intakeError) return { error: intakeError };
   if (estimatedHours === undefined) return { error: "Enter valid estimated hours." };
   if (!isIsoDate(dueDate)) return { error: "Enter a valid due date." };
   const detailError =
@@ -230,9 +268,15 @@ export async function createTicketAction(
     if (!membership) return { error: "The assignee must be a member of this project." };
   }
 
-  const { error } = await supabase.from("tickets").insert({
+  const { data: created, error } = await supabase.from("tickets").insert({
     project_id: projectId,
     title,
+    page_url: pageUrl,
+    environment: ticketType === "bug" ? environment : null,
+    business_impact: businessImpact,
+    needed_by: neededBy,
+    needed_by_reason: neededBy ? neededByReason : null,
+    labels: isAgencyMember ? requestedLabels : [],
     description: description || null,
     priority,
     ticket_type: ticketType,
@@ -250,19 +294,33 @@ export async function createTicketAction(
     due_date: isManager ? dueDate : null,
     estimated_hours: isManager ? estimatedHours ?? 0 : 0,
     created_by: userId,
-  });
+  }).select("id").single();
 
-  if (error) {
-    if (error.code === "PGRST204" || error.code === "42703" || error.message.toLowerCase().includes("reference_url")) {
-      return { error: "Ticket references require the latest database migration." };
-    }
+  if (error || !created) {
+    console.error("createTicketAction failed", { code: error?.code, message: error?.message });
     return { error: "The ticket could not be created for this project." };
   }
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/dashboard");
   revalidatePath("/my-tasks");
-  return { success: "Ticket added to the backlog." };
+  return { success: isAgencyMember ? "Ticket created and routed." : "Request submitted. We will confirm the estimate and timing.", ticketId: created.id };
+}
+
+export async function findSimilarTicketsAction(projectId: string, title: string) {
+  if (!isUuid(projectId)) return [];
+  const words = [...new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 4))].slice(0, 4);
+  if (!words.length) return [];
+  const viewer = await getViewer();
+  const { data } = await viewer.supabase
+    .from("tickets")
+    .select("id, title, status")
+    .eq("project_id", projectId)
+    .neq("status", "archived")
+    .or(words.map((word) => `title.ilike.%${word}%`).join(","))
+    .order("created_at", { ascending: false })
+    .limit(3);
+  return data ?? [];
 }
 
 export async function submitTicketForApprovalAction(
@@ -433,14 +491,11 @@ export async function moveTicketAction(formData: FormData): Promise<ProjectActio
   });
 
   if (error) {
-    if (error.code === "PGRST202" || error.message.toLowerCase().includes("move_ticket_status")) {
-      return { error: "Ticket movement requires the latest database migration." };
-    }
-    return { error: "The ticket could not be moved." };
+    if (error.code === "PGRST202") return { error: "Ticket movement requires the latest database migration." };
+    return { error: workflowErrorMessage(error.message, "The ticket could not be moved.") };
   }
 
-  revalidatePath(`/projects/${projectId}`);
-  revalidatePath("/my-tasks");
+  revalidateTicket(projectId, ticketId);
   return {};
 }
 
@@ -512,6 +567,9 @@ export async function deleteProjectAction(
 
   revalidatePath("/projects");
   revalidatePath("/my-tasks");
+  revalidatePath("/dashboard");
+  revalidatePath("/crm");
+  revalidatePath("/analytics");
   redirect("/projects");
 }
 
@@ -526,7 +584,7 @@ export async function updateProjectMembersAction(
 
   const { supabase, userId, role } = await getCurrentRole();
   if (role !== "admin" && role !== "project_manager") return { error: "Only administrators and project managers can manage project access." };
-  const desiredMemberIds = requestedMemberIds;
+  if (!requestedMemberIds.length) return { error: "Keep at least one person on the project." };
 
   const { data: existing, error: readError } = await supabase
     .from("project_members")
@@ -535,6 +593,8 @@ export async function updateProjectMembersAction(
   if (readError) return { error: "Project membership could not be loaded." };
 
   const existingIds = new Set((existing ?? []).map((member) => member.user_id));
+  // Saving the form must never lock the person saving it out of the project.
+  const desiredMemberIds = existingIds.has(userId) ? [...new Set([...requestedMemberIds, userId])] : requestedMemberIds;
   const desiredIds = new Set(desiredMemberIds);
   const toAdd = desiredMemberIds.filter((memberId) => !existingIds.has(memberId));
   const toRemove = [...existingIds].filter((memberId) => !desiredIds.has(memberId));
@@ -591,7 +651,7 @@ export async function updateProjectSettingsAction(
   const { supabase, role } = await getCurrentRole();
   if (role !== "admin" && role !== "project_manager") return { error: "Only administrators and project managers can update project settings." };
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("projects")
     .update({
       project_type: projectType,
@@ -607,8 +667,9 @@ export async function updateProjectSettingsAction(
       rollover_enabled: projectType === "retainer" && rolloverEnabled,
       rollover_cap_hours: projectType === "retainer" && rolloverEnabled ? rolloverCapHours : null,
     })
-    .eq("id", projectId);
-  if (error) return { error: "Project settings could not be updated. Confirm you manage this project." };
+    .eq("id", projectId)
+    .select("id");
+  if (error || !updated?.length) return { error: "Project settings could not be updated. Confirm you manage this project." };
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/projects");
@@ -635,22 +696,21 @@ export async function updateTicketUsageAction(
   }
 
   const { data: project } = await supabase.from("projects").select("hourly_rate").eq("id", projectId).maybeSingle();
-  const hourlyRate = Number(project?.hourly_rate ?? 0);
+  if (!project) return { error: "The project could not be found." };
+  const hourlyRate = Number(project.hourly_rate ?? 0);
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("tickets")
     .update({
       logged_hours: loggedHours ?? 0,
       billable_amount: (loggedHours ?? 0) * hourlyRate,
     })
     .eq("id", ticketId)
-    .eq("project_id", projectId);
-  if (error) return { error: "Ticket usage could not be updated." };
+    .eq("project_id", projectId)
+    .select("id");
+  if (error || !updated?.length) return { error: "Ticket usage could not be updated." };
 
-  revalidatePath(`/projects/${projectId}`);
-  revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/my-tasks");
+  revalidateTicket(projectId, ticketId);
   return { success: "Ticket usage updated." };
 }
 
@@ -678,13 +738,15 @@ export async function updateTicketDetailsAction(
   const assigneeValue = getString(formData, "assigneeId");
   const assigneeId = isUuid(assigneeValue) ? assigneeValue : null;
   const dueDate = getOptionalString(formData, "dueDate");
+  const { pageUrl, environment, businessImpact, neededBy, neededByReason, labels } = readTicketContext(formData);
 
   if (!isUuid(projectId) || !isUuid(ticketId)) return { error: "Invalid ticket." };
   const coreValidationError = validateTicketTitle(title) ?? validateDescription(description);
   if (coreValidationError) return { error: coreValidationError };
   if (!isTicketType(ticketType) || !isTicketPriority(priority)) return { error: "Select valid ticket details." };
-  if (!isIsoDate(dueDate)) return { error: "Enter a valid due date." };
+  if (!isIsoDate(dueDate) || !isIsoDate(neededBy)) return { error: "Enter a valid date." };
   const validationError =
+    validateTicketContext({ pageUrl, environment, businessImpact, neededByReason }) ??
     validateLongText(acceptanceCriteria ?? "", "Acceptance criteria") ??
     validateLongText(reproductionSteps ?? "", "Reproduction steps") ??
     validateLongText(expectedBehavior ?? "", "Expected behavior", 3000) ??
@@ -710,7 +772,7 @@ export async function updateTicketDetailsAction(
     if (!membership) return { error: "The assignee must be a member of this project." };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("tickets")
     .update({
       title,
@@ -729,20 +791,25 @@ export async function updateTicketDetailsAction(
       dev_notes: devNotes,
       assignee_id: assigneeId,
       due_date: dueDate,
+      page_url: pageUrl,
+      environment: ticketType === "bug" ? environment : null,
+      business_impact: businessImpact,
+      needed_by: neededBy,
+      needed_by_reason: neededBy ? neededByReason : null,
+      labels,
     })
     .eq("id", ticketId)
-    .eq("project_id", projectId);
+    .eq("project_id", projectId)
+    .select("id");
   if (error) {
     if (error.code === "PGRST204" || error.code === "42703" || error.message.toLowerCase().includes("reference_url")) {
       return { error: "Ticket references require the latest database migration." };
     }
     return { error: "Ticket details could not be updated." };
   }
+  if (!updated?.length) return { error: "Ticket details could not be updated. Confirm you still manage this project." };
 
-  revalidatePath(`/projects/${projectId}`);
-  revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/my-tasks");
+  revalidateTicket(projectId, ticketId);
   return { success: "Ticket details updated." };
 }
 
@@ -769,6 +836,8 @@ export async function createSubtaskAction(
 
   const { supabase, userId, role } = await getCurrentRole();
   if (!role || role === "client") return { error: "You do not have permission to create subtasks." };
+  const { data: parentTicket } = await supabase.from("tickets").select("id").eq("id", ticketId).eq("project_id", projectId).maybeSingle();
+  if (!parentTicket) return { error: "This ticket could not be found." };
 
   const { error } = await supabase.from("ticket_subtasks").insert({
     ticket_id: ticketId,
@@ -787,49 +856,43 @@ export async function createSubtaskAction(
   return { success: "Subtask added." };
 }
 
-export async function setSubtaskCompletionAction(formData: FormData): Promise<void> {
+export async function setSubtaskCompletionAction(
+  previousState: ProjectActionState,
+  formData: FormData,
+): Promise<ProjectActionState> {
+  void previousState;
   const projectId = getString(formData, "projectId");
   const ticketId = getString(formData, "ticketId");
   const subtaskId = getString(formData, "subtaskId");
   const isCompleted = getString(formData, "isCompleted") === "true";
-  if (!isUuid(projectId) || !isUuid(ticketId) || !isUuid(subtaskId)) return;
+  if (!isUuid(projectId) || !isUuid(ticketId) || !isUuid(subtaskId)) return { error: "Invalid subtask." };
 
   const { supabase, role } = await getCurrentRole();
-  if (!role || role === "client") return;
-  const { data: currentSubtask } = await supabase.from("ticket_subtasks").select("subtask_type, title, is_internal").eq("id", subtaskId).eq("ticket_id", ticketId).maybeSingle();
-  // Development completion must go through completeDevSubtaskAction so its
-  // required handoff links are validated on the server.
-  if (isCompleted && currentSubtask?.subtask_type === "dev") return;
-  const { data: updatedSubtask, error } = await supabase
-    .from("ticket_subtasks")
-    .update({ is_completed: isCompleted })
-    .eq("id", subtaskId)
-    .eq("ticket_id", ticketId)
-    .select("subtask_type, title, is_internal")
-    .maybeSingle();
-  if (error) return;
+  if (!role || role === "client") return { error: "You do not have permission to update subtasks." };
+  const { data: currentSubtask } = await supabase.from("ticket_subtasks").select("subtask_type").eq("id", subtaskId).eq("ticket_id", ticketId).maybeSingle();
+  if (!currentSubtask) return { error: "This subtask could not be found." };
+  // Development completion goes through completeDevSubtaskAction so the
+  // pull request and preview links are validated.
+  if (isCompleted && currentSubtask.subtask_type === "dev") return { error: "Complete development from its handoff form." };
 
-  if (isCompleted && updatedSubtask?.subtask_type === "qa") {
-    const { data: ticket } = await supabase.from("tickets").select("created_by").eq("id", ticketId).maybeSingle();
-    await supabase.from("tickets").update({ status: "client_uat", approval_status: "uat_pending", uat_requested_at: new Date().toISOString(), assignee_id: ticket?.created_by ?? null }).eq("id", ticketId);
-  }
-  if (isCompleted && !updatedSubtask?.is_internal && updatedSubtask?.title === "Client feedback") {
-    const { data: ticket } = await supabase.from("tickets").select("created_by").eq("id", ticketId).maybeSingle();
-    await supabase.from("tickets").update({ status: "client_uat", approval_status: "uat_pending", uat_requested_at: new Date().toISOString(), uat_approved_at: null, assignee_id: ticket?.created_by ?? null }).eq("id", ticketId);
-  }
-  if (isCompleted && updatedSubtask?.subtask_type === "dev") {
-    const { data: qaStep } = await supabase.from("ticket_subtasks").select("assignee_id").eq("ticket_id", ticketId).eq("subtask_type", "qa").maybeSingle();
-    await supabase.from("tickets").update({ status: "in_progress", assignee_id: qaStep?.assignee_id ?? null }).eq("id", ticketId);
-  }
-  if (isCompleted && updatedSubtask?.subtask_type === "deploy") {
-    const { data: ticket } = await supabase.from("tickets").select("approval_status").eq("id", ticketId).maybeSingle();
-    if (ticket?.approval_status === "uat_approved") await supabase.from("tickets").update({ status: "completed", assignee_id: null }).eq("id", ticketId);
+  if (isCompleted) {
+    const { error: workflowError } = await supabase.rpc("apply_subtask_completion", { target_subtask_id: subtaskId });
+    if (workflowError) {
+      console.error("apply_subtask_completion failed", { code: workflowError.code, message: workflowError.message });
+      return { error: "The step could not be completed." };
+    }
+  } else {
+    const { data: updated, error } = await supabase
+      .from("ticket_subtasks")
+      .update({ is_completed: false })
+      .eq("id", subtaskId)
+      .eq("ticket_id", ticketId)
+      .select("id");
+    if (error || !updated?.length) return { error: "The subtask could not be updated." };
   }
 
-  revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
-  revalidatePath(`/projects/${projectId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/my-tasks");
+  revalidateTicket(projectId, ticketId);
+  return { success: isCompleted ? "Step completed." : "Step reopened." };
 }
 
 export async function completeDevSubtaskAction(
@@ -857,27 +920,34 @@ export async function completeDevSubtaskAction(
   if (!subtask || subtask.subtask_type !== "dev") return { error: "This is not a development workflow task." };
   if (role === "developer" && subtask.assignee_id !== userId) return { error: "Only the developer assigned to this task can complete it." };
 
-  const { error } = await supabase.from("ticket_subtasks").update({
-    is_completed: true,
+  const { data: updated, error } = await supabase.from("ticket_subtasks").update({
     dev_pr_url: pullRequestUrl,
     dev_preview_url: previewUrl,
     dev_notes: devNotes,
-  }).eq("id", subtaskId).eq("ticket_id", ticketId);
-  if (error) {
-    if (error.code === "42703" || error.code === "PGRST204") return { error: "Apply migration 20261005040000 before completing development." };
+  }).eq("id", subtaskId).eq("ticket_id", ticketId).select("id");
+  if (error || !updated?.length) {
+    if (error?.code === "42703" || error?.code === "PGRST204") return { error: "Apply migration 20261005040000 before completing development." };
     return { error: "The development handoff could not be saved." };
   }
 
-  const { data: qaStep } = await supabase.from("ticket_subtasks").select("assignee_id").eq("ticket_id", ticketId).eq("subtask_type", "qa").maybeSingle();
-  await supabase.from("tickets").update({ preview_url: previewUrl, repository_url: pullRequestUrl, dev_notes: devNotes, status: "in_progress", assignee_id: qaStep?.assignee_id ?? null }).eq("id", ticketId).eq("project_id", projectId);
-  revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
-  revalidatePath(`/projects/${projectId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/my-tasks");
+  const { error: workflowError } = await supabase.rpc("apply_subtask_completion", {
+    target_subtask_id: subtaskId,
+    handoff_preview_url: previewUrl,
+    handoff_notes: devNotes ?? undefined,
+  });
+  revalidateTicket(projectId, ticketId);
+  if (workflowError) {
+    console.error("apply_subtask_completion failed", { code: workflowError.code, message: workflowError.message });
+    return { error: "The handoff links were saved, but development could not be marked complete. Try again." };
+  }
   return { success: "Development completed and handed off to QA." };
 }
 
-export async function updateSubtaskAction(formData: FormData): Promise<void> {
+export async function updateSubtaskAction(
+  previousState: ProjectActionState,
+  formData: FormData,
+): Promise<ProjectActionState> {
+  void previousState;
   const projectId = getString(formData, "projectId");
   const ticketId = getString(formData, "ticketId");
   const subtaskId = getString(formData, "subtaskId");
@@ -888,42 +958,55 @@ export async function updateSubtaskAction(formData: FormData): Promise<void> {
   const assigneeId = isUuid(assigneeValue) ? assigneeValue : null;
   const estimatedHours = parseOptionalNonnegativeNumber(getString(formData, "estimatedHours"), 100000);
   const loggedHours = parseOptionalNonnegativeNumber(getString(formData, "loggedHours"), 100000);
-  if (!isUuid(projectId) || !isUuid(ticketId) || !isUuid(subtaskId)) return;
-  if (title.length < 2 || title.length > 200 || (description?.length ?? 0) > 2000 || !isIsoDate(dueDate)) return;
-  if (estimatedHours === undefined || loggedHours === undefined) return;
+  if (!isUuid(projectId) || !isUuid(ticketId) || !isUuid(subtaskId)) return { error: "Invalid subtask." };
+  if (title.length < 2 || title.length > 200) return { error: "Subtask title must be between 2 and 200 characters." };
+  if ((description?.length ?? 0) > 2000) return { error: "Subtask description must be 2,000 characters or less." };
+  if (!isIsoDate(dueDate)) return { error: "Enter a valid due date." };
+  if (estimatedHours === undefined || loggedHours === undefined) return { error: "Enter valid estimated and logged hours." };
 
-  const { supabase, role } = await getCurrentRole();
-  if (!role || role === "client") return;
-  const { error } = await supabase
+  const { supabase, userId, role } = await getCurrentRole();
+  if (!role || role === "client") return { error: "You do not have permission to update subtasks." };
+  const { data: current } = await supabase.from("ticket_subtasks").select("assignee_id, logged_hours").eq("id", subtaskId).eq("ticket_id", ticketId).maybeSingle();
+  if (!current) return { error: "This subtask could not be found." };
+  const isManager = role === "admin" || role === "project_manager";
+  const changesLoggedTime = Number(current.logged_hours ?? 0) !== (loggedHours ?? 0);
+  // Logged time lands on the assignee's timesheet, so only they or a manager may change it.
+  if (changesLoggedTime && !isManager && current.assignee_id !== userId) {
+    return { error: "Only the assignee or a project manager can change logged time." };
+  }
+
+  const { data: updated, error } = await supabase
     .from("ticket_subtasks")
     .update({ title, description, due_date: dueDate, assignee_id: assigneeId, estimated_hours: estimatedHours ?? 0, logged_hours: loggedHours ?? 0 })
     .eq("id", subtaskId)
-    .eq("ticket_id", ticketId);
-  if (error) return;
+    .eq("ticket_id", ticketId)
+    .select("id");
+  if (error || !updated?.length) return { error: "The subtask could not be saved. Confirm its assignee belongs to this project." };
 
-  revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
-  revalidatePath(`/projects/${projectId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/my-tasks");
+  revalidateTicket(projectId, ticketId);
+  return { success: "Subtask saved." };
 }
 
-export async function deleteSubtaskAction(formData: FormData): Promise<void> {
+export async function deleteSubtaskAction(
+  previousState: ProjectActionState,
+  formData: FormData,
+): Promise<ProjectActionState> {
+  void previousState;
   const projectId = getString(formData, "projectId");
   const ticketId = getString(formData, "ticketId");
   const subtaskId = getString(formData, "subtaskId");
-  if (!isUuid(projectId) || !isUuid(ticketId) || !isUuid(subtaskId)) return;
+  if (!isUuid(projectId) || !isUuid(ticketId) || !isUuid(subtaskId)) return { error: "Invalid subtask." };
 
   const { supabase, role } = await getCurrentRole();
-  if (!role || role === "client") return;
-  const { error } = await supabase
+  if (!role || role === "client") return { error: "You do not have permission to delete subtasks." };
+  const { data: deleted, error } = await supabase
     .from("ticket_subtasks")
     .delete()
     .eq("id", subtaskId)
-    .eq("ticket_id", ticketId);
-  if (error) return;
+    .eq("ticket_id", ticketId)
+    .select("id");
+  if (error || !deleted?.length) return { error: "The subtask could not be deleted." };
 
-  revalidatePath(`/projects/${projectId}/tickets/${ticketId}`);
-  revalidatePath(`/projects/${projectId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/my-tasks");
+  revalidateTicket(projectId, ticketId);
+  return { success: "Subtask deleted." };
 }

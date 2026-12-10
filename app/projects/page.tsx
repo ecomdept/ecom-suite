@@ -93,7 +93,7 @@ export default async function ProjectsPage() {
   const newBuilds = projectRows.filter((project) => project.project_type === "new_build");
 
   function projectGrid(items: typeof projectRows, type: "retainer" | "new_build") {
-    if (!items.length) return <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center"><FolderKanban aria-hidden="true" className="mx-auto size-7 text-slate-300" /><p className="mt-3 text-sm text-slate-500">No {type === "retainer" ? "retainer projects" : "new builds"} yet.</p></div>;
+    if (!items.length) return <div className="rounded-2xl border border-dashed border-slate-300 bg-surface px-6 py-10 text-center"><FolderKanban aria-hidden="true" className="mx-auto size-7 text-slate-300" /><p className="mt-3 text-sm text-slate-500">No {type === "retainer" ? "retainer projects" : "new builds"} yet.</p></div>;
     return <div className="grid gap-4 md:grid-cols-2">{items.map((project) => {
       const count = ticketCounts.get(project.id) ?? { total: 0, active: 0, completed: 0 };
       const usedThisMonth = Math.max(0, monthlyHours.get(project.id) ?? 0);
@@ -102,7 +102,7 @@ export default async function ProjectsPage() {
       const rolloverHours = project.rollover_enabled ? Math.min(previousUnused, project.rollover_cap_hours === null ? previousUnused : Number(project.rollover_cap_hours)) : 0;
       const remainingHours = Math.max(0, baseHours + rolloverHours - usedThisMonth);
       const sprintLabel = formatSprintLabel(project.sprint_start_date);
-      return <Link className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white p-6 shadow-[0_1px_2px_rgba(23,23,23,.04)] transition duration-300 before:absolute before:inset-x-0 before:top-0 before:h-1 before:origin-left before:scale-x-0 before:bg-[#f00073] before:transition-transform hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_20px_50px_rgba(23,23,23,.09)] hover:before:scale-x-100" href={`/projects/${project.id}`} key={project.id}>
+      return <Link className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-surface p-6 shadow-[0_1px_2px_rgba(23,23,23,.04)] transition duration-300 before:absolute before:inset-x-0 before:top-0 before:h-1 before:origin-left before:scale-x-0 before:bg-brand before:transition-transform hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_20px_50px_rgba(23,23,23,.09)] hover:before:scale-x-100" href={`/projects/${project.id}`} key={project.id}>
         <div className="flex items-start justify-between gap-4"><div className="flex items-center gap-3">{project.client_logo_url ? <span aria-label={`${project.name} logo`} className="size-11 rounded-xl border border-stone-100 bg-contain bg-center bg-no-repeat" role="img" style={{ backgroundImage: `url(${JSON.stringify(project.client_logo_url).slice(1, -1)})` }} /> : <span className="grid size-11 place-items-center rounded-xl bg-pink-50 text-pink-600">{type === "retainer" ? <TimerReset aria-hidden="true" className="size-5" /> : <Hammer aria-hidden="true" className="size-5" />}</span>}<div className="flex flex-wrap gap-1.5"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusClasses[project.status]}`}>{statusLabels[project.status]}</span><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${riskClasses[project.risk]}`}>{riskLabels[project.risk]}</span></div></div><ArrowRight aria-hidden="true" className="size-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-pink-500" /></div>
         <h3 className="font-display mt-6 text-2xl leading-tight">{project.name}</h3><p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500">{project.description ? markdownToPlainText(project.description) : "No description provided."}</p>
         <div className="mt-5 rounded-xl bg-slate-50 p-3">
@@ -115,7 +115,7 @@ export default async function ProjectsPage() {
   }
 
   return (
-    <main className="min-h-svh bg-[#f6f3ee] text-slate-950">
+    <main className="min-h-svh bg-canvas text-slate-950">
       <AppHeader />
       <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="border-b border-black/10 pb-8 sm:flex sm:items-end sm:justify-between"><div><p className="eyebrow">{isClient ? "Your client workspace" : isManagement ? "Delivery portfolio" : "Assigned workspaces"}</p><h1 className="mt-3 text-5xl leading-none sm:text-6xl">Projects</h1></div><div className="mt-5 flex flex-col items-start gap-4 sm:mt-0 sm:items-end"><p className="max-w-md text-sm leading-6 text-slate-600 sm:text-right">{isClient ? "Follow delivery, project health, and the capacity available for new requests." : isManagement ? "Manage commercial details, monthly retainer capacity, delivery health, and access." : "Open your assigned projects to review delivery priorities, sprint dates, and active work."}</p>{role === "admin" && <ProjectComposer users={memberOptions} />}</div></div>

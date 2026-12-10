@@ -3,6 +3,263 @@
 @tailwind utilities;
 
 @layer base {
+  /* Palette colours are variables so one class list serves both themes;
+     dark mode mirrors the neutrals and turns accent tints into low-alpha washes. */
+  :root {
+    --slate-50: 248 250 252;
+    --slate-100: 241 245 249;
+    --slate-200: 226 232 240;
+    --slate-300: 203 213 225;
+    --slate-400: 148 163 184;
+    --slate-500: 100 116 139;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
+    --slate-800: 30 41 59;
+    --slate-900: 15 23 42;
+    --slate-950: 2 6 23;
+    --stone-50: 250 250 249;
+    --stone-100: 245 245 244;
+    --stone-200: 231 229 228;
+    --stone-300: 214 211 209;
+    --stone-400: 168 162 158;
+    --stone-500: 120 113 108;
+    --stone-600: 87 83 78;
+    --stone-700: 68 64 60;
+    --stone-800: 41 37 36;
+    --stone-900: 28 25 23;
+    --stone-950: 12 10 9;
+    --red-50: 254 242 242;
+    --red-100: 254 226 226;
+    --red-200: 254 202 202;
+    --red-300: 252 165 165;
+    --red-400: 248 113 113;
+    --red-500: 239 68 68;
+    --red-600: 220 38 38;
+    --red-700: 185 28 28;
+    --red-800: 153 27 27;
+    --red-900: 127 29 29;
+    --red-950: 69 10 10;
+    --amber-50: 255 251 235;
+    --amber-100: 254 243 199;
+    --amber-200: 253 230 138;
+    --amber-300: 252 211 77;
+    --amber-400: 251 191 36;
+    --amber-500: 245 158 11;
+    --amber-600: 217 119 6;
+    --amber-700: 180 83 9;
+    --amber-800: 146 64 14;
+    --amber-900: 120 53 15;
+    --amber-950: 69 26 3;
+    --emerald-50: 236 253 245;
+    --emerald-100: 209 250 229;
+    --emerald-200: 167 243 208;
+    --emerald-300: 110 231 183;
+    --emerald-400: 52 211 153;
+    --emerald-500: 16 185 129;
+    --emerald-600: 5 150 105;
+    --emerald-700: 4 120 87;
+    --emerald-800: 6 95 70;
+    --emerald-900: 6 78 59;
+    --emerald-950: 2 44 34;
+    --pink-50: 253 242 248;
+    --pink-100: 252 231 243;
+    --pink-200: 251 207 232;
+    --pink-300: 249 168 212;
+    --pink-400: 244 114 182;
+    --pink-500: 236 72 153;
+    --pink-600: 219 39 119;
+    --pink-700: 190 24 93;
+    --pink-800: 157 23 77;
+    --pink-900: 131 24 67;
+    --pink-950: 80 7 36;
+    --blue-50: 239 246 255;
+    --blue-100: 219 234 254;
+    --blue-200: 191 219 254;
+    --blue-300: 147 197 253;
+    --blue-400: 96 165 250;
+    --blue-500: 59 130 246;
+    --blue-600: 37 99 235;
+    --blue-700: 29 78 216;
+    --blue-800: 30 64 175;
+    --blue-900: 30 58 138;
+    --blue-950: 23 37 84;
+    --fuchsia-50: 253 244 255;
+    --fuchsia-100: 250 232 255;
+    --fuchsia-200: 245 208 254;
+    --fuchsia-300: 240 171 252;
+    --fuchsia-400: 232 121 249;
+    --fuchsia-500: 217 70 239;
+    --fuchsia-600: 192 38 211;
+    --fuchsia-700: 162 28 175;
+    --fuchsia-800: 134 25 143;
+    --fuchsia-900: 112 26 117;
+    --fuchsia-950: 74 4 78;
+    --violet-50: 245 243 255;
+    --violet-100: 237 233 254;
+    --violet-200: 221 214 254;
+    --violet-300: 196 181 253;
+    --violet-400: 167 139 250;
+    --violet-500: 139 92 246;
+    --violet-600: 124 58 237;
+    --violet-700: 109 40 217;
+    --violet-800: 91 33 182;
+    --violet-900: 76 29 149;
+    --violet-950: 46 16 101;
+    --cyan-50: 236 254 255;
+    --cyan-100: 207 250 254;
+    --cyan-200: 165 243 252;
+    --cyan-300: 103 232 249;
+    --cyan-400: 34 211 238;
+    --cyan-500: 6 182 212;
+    --cyan-600: 8 145 178;
+    --cyan-700: 14 116 144;
+    --cyan-800: 21 94 117;
+    --cyan-900: 22 78 99;
+    --cyan-950: 8 51 68;
+  }
+  .dark {
+    --slate-50: 2 6 23;
+    --slate-100: 15 23 42;
+    --slate-200: 30 41 59;
+    --slate-300: 51 65 85;
+    --slate-400: 71 85 105;
+    --slate-500: 146 156 171;
+    --slate-600: 148 163 184;
+    --slate-700: 203 213 225;
+    --slate-800: 226 232 240;
+    --slate-900: 241 245 249;
+    --slate-950: 245 243 240;
+    --stone-50: 12 10 9;
+    --stone-100: 28 25 23;
+    --stone-200: 41 37 36;
+    --stone-300: 68 64 60;
+    --stone-400: 87 83 78;
+    --stone-500: 162 154 148;
+    --stone-600: 168 162 158;
+    --stone-700: 214 211 209;
+    --stone-800: 231 229 228;
+    --stone-900: 245 245 244;
+    --stone-950: 245 243 240;
+    --red-50: 51 28 31;
+    --red-100: 66 31 34;
+    --red-200: 92 37 39;
+    --red-300: 220 38 38;
+    --red-400: 248 113 113;
+    --red-500: 239 68 68;
+    --red-600: 239 68 68;
+    --red-700: 252 165 165;
+    --red-800: 254 202 202;
+    --red-900: 254 226 226;
+    --red-950: 254 242 242;
+    --amber-50: 52 40 24;
+    --amber-100: 67 49 23;
+    --amber-200: 94 66 21;
+    --amber-300: 217 119 6;
+    --amber-400: 251 191 36;
+    --amber-500: 245 158 11;
+    --amber-600: 245 158 11;
+    --amber-700: 252 211 77;
+    --amber-800: 253 230 138;
+    --amber-900: 254 243 199;
+    --amber-950: 255 251 235;
+    --emerald-50: 22 43 39;
+    --emerald-100: 22 55 47;
+    --emerald-200: 21 74 59;
+    --emerald-300: 5 150 105;
+    --emerald-400: 52 211 153;
+    --emerald-500: 16 185 129;
+    --emerald-600: 16 185 129;
+    --emerald-700: 110 231 183;
+    --emerald-800: 167 243 208;
+    --emerald-900: 209 250 229;
+    --emerald-950: 236 253 245;
+    --pink-50: 51 29 43;
+    --pink-100: 66 32 51;
+    --pink-200: 91 38 67;
+    --pink-300: 219 39 119;
+    --pink-400: 244 114 182;
+    --pink-500: 236 72 153;
+    --pink-600: 236 72 153;
+    --pink-700: 249 168 212;
+    --pink-800: 251 207 232;
+    --pink-900: 252 231 243;
+    --pink-950: 253 242 248;
+    --blue-50: 28 36 55;
+    --blue-100: 30 44 70;
+    --blue-200: 35 57 96;
+    --blue-300: 37 99 235;
+    --blue-400: 96 165 250;
+    --blue-500: 59 130 246;
+    --blue-600: 59 130 246;
+    --blue-700: 147 197 253;
+    --blue-800: 191 219 254;
+    --blue-900: 219 234 254;
+    --blue-950: 239 246 255;
+    --fuchsia-50: 48 28 54;
+    --fuchsia-100: 62 32 69;
+    --fuchsia-200: 85 37 94;
+    --fuchsia-300: 192 38 211;
+    --fuchsia-400: 232 121 249;
+    --fuchsia-500: 217 70 239;
+    --fuchsia-600: 217 70 239;
+    --fuchsia-700: 240 171 252;
+    --fuchsia-800: 245 208 254;
+    --fuchsia-900: 250 232 255;
+    --fuchsia-950: 253 244 255;
+    --violet-50: 38 31 55;
+    --violet-100: 46 36 70;
+    --violet-200: 60 44 96;
+    --violet-300: 124 58 237;
+    --violet-400: 167 139 250;
+    --violet-500: 139 92 246;
+    --violet-600: 139 92 246;
+    --violet-700: 196 181 253;
+    --violet-800: 221 214 254;
+    --violet-900: 237 233 254;
+    --violet-950: 245 243 255;
+    --cyan-50: 21 43 50;
+    --cyan-100: 20 54 63;
+    --cyan-200: 18 73 86;
+    --cyan-300: 8 145 178;
+    --cyan-400: 34 211 238;
+    --cyan-500: 6 182 212;
+    --cyan-600: 6 182 212;
+    --cyan-700: 103 232 249;
+    --cyan-800: 165 243 252;
+    --cyan-900: 207 250 254;
+    --cyan-950: 236 254 255;
+  }
+  :root {
+    --surface: 255 255 255;
+    --canvas: 246 243 238;
+    --ink: 23 23 23;
+    color-scheme: light;
+  }
+  .dark {
+    --surface: 23 22 26;
+    --canvas: 14 13 16;
+    --ink: 36 33 41;
+    --background: 260 8% 6%;
+    --foreground: 30 20% 96%;
+    --card: 260 7% 10%;
+    --card-foreground: 30 20% 96%;
+    --popover: 260 7% 10%;
+    --popover-foreground: 30 20% 96%;
+    --secondary: 260 6% 16%;
+    --muted: 260 6% 16%;
+    --muted-foreground: 30 6% 64%;
+    --border: 260 6% 20%;
+    --input: 260 6% 22%;
+    --ring: 334 100% 60%;
+    --primary: 30 20% 96%;
+    --primary-foreground: 260 8% 8%;
+    --secondary-foreground: 30 20% 96%;
+    --destructive: 0 62% 45%;
+    color-scheme: dark;
+  }
+}
+
+@layer base {
   :root {
     --background: 38 24% 95%;
     --foreground: 0 0% 9%;
@@ -29,32 +286,6 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.75rem;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
   }
 }
 
@@ -83,7 +314,171 @@
   .eyebrow {
     @apply text-[11px] font-semibold uppercase tracking-[0.2em] text-pink-600;
   }
-  .editorial-card {
-    @apply border border-stone-200 bg-white shadow-[0_1px_2px_rgba(23,23,23,0.04),0_16px_40px_rgba(23,23,23,0.04)];
+
+  /* Children rise in one after another; capped so long lists don't drag. */
+  .stagger > * {
+    @apply animate-fade-up;
+  }
+  .stagger > :nth-child(2) { animation-delay: 50ms; }
+  .stagger > :nth-child(3) { animation-delay: 100ms; }
+  .stagger > :nth-child(4) { animation-delay: 150ms; }
+  .stagger > :nth-child(5) { animation-delay: 200ms; }
+  .stagger > :nth-child(n + 6) { animation-delay: 250ms; }
+
+  .skeleton {
+    @apply animate-shimmer rounded-xl bg-[linear-gradient(90deg,theme(colors.stone.200/70%),theme(colors.stone.100),theme(colors.stone.200/70%))] bg-[length:200%_100%];
+  }
+
+  .card-lift {
+    @apply transition-[transform,box-shadow,border-color] duration-200 ease-out-expo hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0;
+  }
+
+  /* Native dialogs fade and scale in; the exit is skipped where display
+     cannot transition (Firefox), which is an acceptable fallback. */
+  .dialog-motion {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    transition:
+      opacity 200ms ease-out,
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+  .dialog-motion[open] {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .dialog-motion[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  .dialog-motion::backdrop {
+    background: rgb(2 6 23 / 0);
+    transition:
+      background-color 240ms ease-out,
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+  .dialog-motion[open]::backdrop {
+    background: rgb(2 6 23 / 0.55);
+  }
+  @starting-style {
+    .dialog-motion[open]::backdrop {
+      background: rgb(2 6 23 / 0);
+    }
+  }
+
+  .drawer-motion {
+    transform: translateX(100%);
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 280ms allow-discrete,
+      display 280ms allow-discrete;
+  }
+  .drawer-motion[open] {
+    transform: none;
+  }
+  @starting-style {
+    .drawer-motion[open] {
+      transform: translateX(100%);
+    }
+  }
+  .drawer-motion::backdrop {
+    background: rgb(2 6 23 / 0);
+    transition:
+      background-color 280ms ease-out,
+      overlay 280ms allow-discrete,
+      display 280ms allow-discrete;
+  }
+  .drawer-motion[open]::backdrop {
+    background: rgb(2 6 23 / 0.55);
+  }
+  @starting-style {
+    .drawer-motion[open]::backdrop {
+      background: rgb(2 6 23 / 0);
+    }
+  }
+}
+
+@layer components {
+  /* Secondary panels open with a height transition where interpolate-size
+     is supported; elsewhere they snap open, which is fine. */
+  .disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .disclosure::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease-out,
+      content-visibility 300ms allow-discrete;
+  }
+  .disclosure[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  .disclosure > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .disclosure-chevron {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .disclosure[open] > summary .disclosure-chevron {
+    transform: rotate(180deg);
+  }
+
+  .progress-fill {
+    transform-origin: left;
+    @apply animate-grow-x;
+  }
+
+  .pulse-dot {
+    position: relative;
+  }
+  .pulse-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: pulse-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+}
+
+@keyframes pulse-ring {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+
+/* Board cards morph between columns through document.startViewTransition. */
+::view-transition-group(*) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition {
+  pointer-events: none;
+}
+
+/* !important is needed to override per-utility durations and delays. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }

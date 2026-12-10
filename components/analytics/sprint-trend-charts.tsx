@@ -20,7 +20,7 @@ export function MonthlyTrendCharts({ trends }: { trends: TrendPoint[] }) {
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="financial-trend-heading">
+      <section className="rounded-2xl border border-stone-200 bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="financial-trend-heading">
         <div><h2 className="font-semibold" id="financial-trend-heading">Financial trend</h2><p className="mt-1 text-sm text-slate-500">Recognized revenue, delivery cost, and estimated gross profit by calendar month.</p></div>
         <div className="mt-6 overflow-x-auto"><svg aria-label="Financial trend line chart" className="min-w-[620px]" role="img" viewBox={`0 0 ${width} 210`}><line stroke="#e7e5e4" x1="0" x2={width} y1={top + height} y2={top + height} />
           <polyline fill="none" points={points(trends.map((point) => point.revenue), moneyMax, width, height, top)} stroke="#f00073" strokeWidth="4" />
@@ -31,7 +31,7 @@ export function MonthlyTrendCharts({ trends }: { trends: TrendPoint[] }) {
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500"><span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-pink-600" />Revenue</span><span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-slate-400" />Labor cost</span><span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-emerald-500" />Gross profit</span></div>
       </section>
 
-      <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="capacity-trend-heading">
+      <section className="rounded-2xl border border-stone-200 bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="capacity-trend-heading">
         <div><h2 className="font-semibold" id="capacity-trend-heading">Retainer capacity trend</h2><p className="mt-1 text-sm text-slate-500">Used, unused, and eligible rollover hours across the portfolio.</p></div>
         <div className="mt-7 flex h-[170px] min-w-[520px] items-end justify-around gap-4 overflow-hidden border-b border-stone-200 px-2">
           {trends.map((point) => { const total = Math.max(1, point.usedHours + point.unusedHours); return <div className="flex h-full flex-1 flex-col items-center justify-end" key={point.label}><div className="flex w-full max-w-12 flex-col-reverse overflow-hidden rounded-t-md" style={{ height: `${Math.max(5, Math.min(100, (total / Math.max(...trends.map((item) => item.usedHours + item.unusedHours), 1)) * 100))}%` }}><span className="bg-pink-600" style={{ height: `${(point.usedHours / total) * 100}%` }} /><span className="bg-stone-200" style={{ height: `${(point.unusedHours / total) * 100}%` }} /></div><span className="mt-2 text-[10px] text-slate-500">{point.label}</span></div>; })}

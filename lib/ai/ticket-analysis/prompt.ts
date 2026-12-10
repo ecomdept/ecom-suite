@@ -24,6 +24,8 @@ const TYPE_FRAMING: Record<TicketType, string> = {
     "This is a NEW FEATURE request. Your main question: does this capability already exist in this codebase, in whole or in part?",
   feature_update:
     "This is a FEATURE UPDATE request. An existing feature is assumed. Find it, confirm what it does today, and describe precisely what would have to change. If you cannot find the feature at all, say so - that is a meaningful finding.",
+  content_update:
+    "This is a CONTENT UPDATE request: copy, images, menus or settings. Your main question: is this content managed in theme settings, templates or the CMS, and can it be changed without code?",
   bug: "This is a BUG report. Your main question: does the code path the reporter describes exist, and can you see why it would misbehave? Treat 'exists' as meaning the relevant code path is present, and use verdict_reasoning to explain the likely cause.",
 };
 

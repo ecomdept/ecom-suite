@@ -22,7 +22,7 @@ export function ForgotPasswordForm() {
       <form action={formAction} className="mt-8 space-y-5">
         <div className="space-y-2">
           <Label htmlFor="email">Email address</Label>
-          <Input autoComplete="email" autoFocus className="h-11 bg-white" id="email" maxLength={254} name="email" placeholder="you@company.com" required type="email" />
+          <Input autoComplete="email" autoFocus className="h-11 bg-surface" id="email" maxLength={254} name="email" placeholder="you@company.com" required type="email" />
         </div>
         <FormMessage error={state.error} success={state.success} />
         <Button className="h-11 w-full bg-pink-600 hover:bg-pink-500" disabled={pending} type="submit">

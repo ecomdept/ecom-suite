@@ -33,9 +33,14 @@ export function validatePassword(value: string) {
 }
 
 export function getSafePath(value: FormDataEntryValue | null, fallback = "/dashboard") {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
+  if (typeof value !== "string" || !value.startsWith("/")) return fallback;
+
+  // Browsers read a backslash as "/", so "/\evil.com" would leave the site.
+  try {
+    const url = new URL(value, "http://localhost");
+    if (url.origin !== "http://localhost") return fallback;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
     return fallback;
   }
-
-  return value;
 }
